@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # FastAPI Backend
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+    container_name: telco-churn-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./models:/app/models
+      - ./mlruns:/app/mlruns
+    environment:
+      - MODEL_PATH=/app/models/best_model.pkl
+      - SCALER_PATH=/app/models/scaler.pkl
+      - MODEL_INFO_PATH=/app/models/model_info.json
+    restart: unless-stopped
+    networks:
+      - telco-network
+
+  # Streamlit Frontend
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: frontend
+    container_name: telco-churn-frontend
+    ports:
+      - "8501:8501"
+    environment:
+      - API_URL=http://api:8000
+    depends_on:
+      - api
+    restart: unless-stopped
+    networks:
+      - telco-network
+
+  # MLflow Server (Optional - for tracking)
+  mlflow:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: mlflow
+    container_name: telco-churn-mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlruns:/mlruns
+    restart: unless-stopped
+    networks:
+      - telco-network
+
+networks:
+  telco-network:
+    driver: bridge
+
+volumes:
+  mlruns-data:
